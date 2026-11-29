@@ -1,0 +1,44 @@
+{
+  "snapshot_date": "2026-11-29",
+  "attribution": "© OpenStreetMap contributors",
+  "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "stops": [
+    {
+      "osm_type": "node",
+      "osm_id": "4391562467",
+      "osm_version": 18,
+      "osm_updated_at": "2026-10-15T19:18:00Z",
+      "highway": "bus_stop",
+      "public_transport": "platform",
+      "name": "Posta 8",
+      "lat": 41.3181909,
+      "lon": 19.8126216,
+      "shelter": "yes",
+      "bench": "yes",
+      "lit": "yes",
+      "image_source": "Mapillary",
+      "image_date_or_year": "2025-03-22",
+      "image_url": "https://www.mapillary.com/app/?pKey=1210036830633536",
+      "mapillary_author": "denisju_osm"
+    },
+    {
+      "osm_type": "node",
+      "osm_id": "3404674647",
+      "osm_version": 10,
+      "osm_updated_at": "2024-03-16T17:27:44Z",
+      "highway": "bus_stop",
+      "public_transport": "platform",
+      "name": "Eschenheimer Tor",
+      "local_ref": "B",
+      "lat": 50.1171098,
+      "lon": 8.6803840,
+      "shelter": "no",
+      "bench": "yes",
+      "lit": "yes",
+      "image_source": "Mapillary",
+      "image_date_or_year": "2025-01-21",
+      "image_url": "https://www.mapillary.com/app/?pKey=1665233640735576",
+      "mapillary_author": "TDS_ReLUT"
+    }
+  ]
+}

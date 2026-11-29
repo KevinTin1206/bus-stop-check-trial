@@ -204,21 +204,13 @@ def open_rows(source_rows, label):
 
 
 def load_trial_sample():
-    open_rows(
-        [{
-            "osm_id": "1005",
-            "osm_type": "node",
-            "highway": "bus_stop",
-            "name": "Border Stop Example",
-            "lat": "47.7900000",
-            "lon": "12.9900000",
-            "shelter": "no",
-            "lit": "no",
-            "image_source": "Mapillary",
-            "image_url": "https://www.mapillary.com/app/?pKey=801844287372615",
-        }],
-        SAMPLE_LABEL,
-    )
+    snapshot = json.loads((ROOT / "trial_stops.json").read_text(encoding="utf-8"))
+    stops = snapshot["stops"]
+    open_rows(stops, "Public trial stops")
+    data = st.session_state.dataset
+    order = {(stop["osm_type"], stop["osm_id"]): index for index, stop in enumerate(stops)}
+    data["rows"].sort(key=lambda row: order[(row["osm_type"], row["osm_object_id"])])
+    data["snapshot_date"] = snapshot["snapshot_date"]
 
 
 # --------------------------------------------------------------------------------------
@@ -248,7 +240,7 @@ if "dataset" not in st.session_state:
 if ONLINE_TRIAL:
     with st.sidebar:
         st.header("1. Sample data")
-        st.write("One sample stop is loaded.")
+        st.write("Two public stops are ready to try.")
         st.caption("Observations stay in this browser session.")
         if st.button("Reset sample", width="stretch"):
             load_trial_sample()
@@ -345,7 +337,10 @@ else:
 st.title("Bus Stop Check")
 st.caption("Compare OSM facility tags with what you see in street images.")
 if ONLINE_TRIAL:
-    st.info("Try one facility. Check the street image, record an observation, then choose **Save observations** to see the comparison.")
+    st.info(
+        "Two-minute trial. Check one facility, choose an observation, then select "
+        "**Save observations** to see the comparison. The stop sign is a good place to start."
+    )
 
 # [EN] Pop and display transient flash messages from session state (success notices or errors).
 # [ZH] 弹出并展示会话状态中的一次性通知或错误信息，展示后立即从 session_state 中移除。
@@ -369,7 +364,11 @@ rows = data["rows"]
 identifier = dataset_id(rows)
 widget_scope = f"{identifier}:{st.session_state.review_generation}"
 if ONLINE_TRIAL:
-    st.caption("The stop record is simulated. The Mapillary image is a separate practice example.")
+    st.caption(
+        f"OSM snapshot taken {data['snapshot_date']}. "
+        "[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) "
+        "under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/)."
+    )
 else:
     st.write(f"**Current list:** {data['label']}")
     if data["label"] == SAMPLE_LABEL:
@@ -438,7 +437,10 @@ else:
     row = by_id[selected]
 
     with st.container(border=True):
-        if not ONLINE_TRIAL:
+        if ONLINE_TRIAL:
+            st.caption(f"Coordinates: {row['latitude']}, {row['longitude']}")
+            st.link_button("Open OSM map", row["osm_link"])
+        else:
             st.write(f"**{row.get('name') or 'Unnamed stop'}**")
             st.caption(f"Location: {row['latitude']}, {row['longitude']}")
 
@@ -486,10 +488,7 @@ else:
                     st.link_button("Open selected image", preview_link)
                 else:
                     st.info("Find a nearby Mapillary image, paste its link above, then choose Show Mapillary image.")
-                if ONLINE_TRIAL:
-                    st.caption("Practice image via Mapillary. Use “Unclear” if you cannot see the facility.")
-                else:
-                    st.link_button("Find nearby imagery", row["mapillary_link"])
+                st.link_button("Find nearby imagery", row["mapillary_link"])
                 st.caption("Confirm the waiting area and image date. If the image is unclear or unavailable, record uncertainty.")
                 st.caption("Navigating inside the viewer does not update the saved link or date. Confirm both for the view you use.")
                 st.caption("Save your observations before selecting another stop.")
@@ -499,7 +498,8 @@ else:
                                   width="stretch", height=260, alt="OpenStreetMap stop location")
                     except (ValueError, TypeError, KeyError):
                         st.info("A location map is unavailable for these coordinates.")
-                    st.link_button("Open OSM map", row["osm_link"])
+                    if not ONLINE_TRIAL:
+                        st.link_button("Open OSM map", row["osm_link"])
 
             with observation_column:
                 st.markdown("#### Record observations")
@@ -638,8 +638,12 @@ results = result_rows(rows)
 st.dataframe(results, hide_index=True, width="stretch")
 
 if ONLINE_TRIAL:
-    mismatches = [record["Facility"] for record in results if record["Result"] == "Mismatch"]
-    missing = [record["Facility"] for record in results if record["Result"] == "OSM not recorded"]
+    issues = {"Mismatch": [], "OSM not recorded": []}
+    for record in results:
+        if record["Result"] in issues:
+            issues[record["Result"]].append(f"{record['Stop name']} — {record['Facility']}")
+    mismatches = issues["Mismatch"]
+    missing = issues["OSM not recorded"]
     forum_url = (
         "https://community.openstreetmap.org/t/"
         "studentisches-projekt-feedback-zu-einem-werkzeug-fur-bushaltestellen/149099"
@@ -651,13 +655,13 @@ if ONLINE_TRIAL:
     with data_feedback:
         st.link_button("Report a sample data issue", forum_url, disabled=not (mismatches or missing))
         if missing:
-            st.caption(f"Sample OSM record missing for {', '.join(missing)}.")
+            st.caption(f"OSM record missing for {', '.join(missing)}.")
         if mismatches:
-            st.caption(f"Sample mismatch found for {', '.join(mismatches)}.")
+            st.caption(f"Mismatch found for {', '.join(mismatches)}.")
         if not (mismatches or missing):
             st.caption("Available after saving a missing OSM record or a mismatch.")
         else:
-            st.caption("Name the facility and explain what you observed in the forum reply.")
+            st.caption("Name the stop and facility in your reply. The map record and image may be from different dates.")
 
 # [EN] Excel export button: Generates a single-sheet Excel workbook with 7 standard columns
 # (Stop ID, Stop Name, Facility, OSM Record, Observation, Result, Notes).
