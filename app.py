@@ -634,14 +634,23 @@ st.bar_chart(
 
 # [EN] Full comparative data table displaying each facility check as a single row.
 # [ZH] 全量对比数据表格：每一行对应一个站点的某一项设施比对结果。
-st.dataframe(result_rows(rows), hide_index=True, width="stretch")
+results = result_rows(rows)
+st.dataframe(results, hide_index=True, width="stretch")
 
 if ONLINE_TRIAL:
-    st.write("What should be improved? One short reply in the original thread is enough.")
+    mismatches = [record["Facility"] for record in results if record["Result"] == "Mismatch"]
+    forum_label = "Give feedback in the OSM forum"
+    if mismatches:
+        st.caption(f"Sample mismatch found for {', '.join(mismatches)}.")
+        st.write("Open the original thread and tell us which facility you checked and what you saw.")
+        forum_label = "Report a sample mismatch in the OSM forum"
+    else:
+        st.write("What should be improved? One short reply in the original thread is enough.")
     st.link_button(
-        "Give feedback in the OSM forum",
+        forum_label,
         "https://community.openstreetmap.org/t/"
         "studentisches-projekt-feedback-zu-einem-werkzeug-fur-bushaltestellen/149099",
+        type="primary",
     )
 
 # [EN] Excel export button: Generates a single-sheet Excel workbook with 7 standard columns
@@ -653,6 +662,6 @@ st.download_button(
     data=excel_bytes(rows),
     file_name="bus_stop_demo_results.xlsx",
     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    type="primary",
+    type="secondary" if ONLINE_TRIAL else "primary",
 )
 st.caption("One Results sheet. The export contains saved observations; save your form before downloading.")
