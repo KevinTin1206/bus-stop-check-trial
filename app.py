@@ -639,19 +639,25 @@ st.dataframe(results, hide_index=True, width="stretch")
 
 if ONLINE_TRIAL:
     mismatches = [record["Facility"] for record in results if record["Result"] == "Mismatch"]
-    forum_label = "Give feedback in the OSM forum"
-    if mismatches:
-        st.caption(f"Sample mismatch found for {', '.join(mismatches)}.")
-        st.write("Open the original thread and tell us which facility you checked and what you saw.")
-        forum_label = "Report a sample mismatch in the OSM forum"
-    else:
-        st.write("What should be improved? One short reply in the original thread is enough.")
-    st.link_button(
-        forum_label,
+    missing = [record["Facility"] for record in results if record["Result"] == "OSM not recorded"]
+    forum_url = (
         "https://community.openstreetmap.org/t/"
-        "studentisches-projekt-feedback-zu-einem-werkzeug-fur-bushaltestellen/149099",
-        type="primary",
+        "studentisches-projekt-feedback-zu-einem-werkzeug-fur-bushaltestellen/149099"
     )
+    demo_feedback, data_feedback = st.columns(2, gap="large")
+    with demo_feedback:
+        st.link_button("Give feedback on the demo", forum_url, type="primary")
+        st.caption("Tell us what was clear or confusing about using the app.")
+    with data_feedback:
+        st.link_button("Report a sample data issue", forum_url, disabled=not (mismatches or missing))
+        if missing:
+            st.caption(f"Sample OSM record missing for {', '.join(missing)}.")
+        if mismatches:
+            st.caption(f"Sample mismatch found for {', '.join(mismatches)}.")
+        if not (mismatches or missing):
+            st.caption("Available after saving a missing OSM record or a mismatch.")
+        else:
+            st.caption("Name the facility and explain what you observed in the forum reply.")
 
 # [EN] Excel export button: Generates a single-sheet Excel workbook with 7 standard columns
 # (Stop ID, Stop Name, Facility, OSM Record, Observation, Result, Notes).
