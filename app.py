@@ -644,14 +644,18 @@ if ONLINE_TRIAL:
             issues[record["Result"]].append(f"{record['Stop name']} — {record['Facility']}")
     mismatches = issues["Mismatch"]
     missing = issues["OSM not recorded"]
+    demo_feedback_url = (
+        "https://docs.google.com/forms/d/e/"
+        "1FAIpQLSdXLX-ibbMhP2AD2OqETMA-qclKkaiZNZcT8J54Syw3-P-e-w/viewform"
+    )
     forum_url = (
         "https://community.openstreetmap.org/t/"
         "studentisches-projekt-feedback-zu-einem-werkzeug-fur-bushaltestellen/149099"
     )
     demo_feedback, data_feedback = st.columns(2, gap="large")
     with demo_feedback:
-        st.link_button("Give feedback on the demo", forum_url, type="primary")
-        st.caption("Tell us what was clear or confusing about using the app.")
+        st.link_button("Give feedback on the demo", demo_feedback_url, type="primary")
+        st.caption("Leave a short comment in Google Forms. No sign-in required.")
     with data_feedback:
         st.link_button("Report a sample data issue", forum_url, disabled=not (mismatches or missing))
         if missing:
